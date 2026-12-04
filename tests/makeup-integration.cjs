@@ -59,7 +59,7 @@ const production=process.env.TEST_PRODUCTION==='1';
   await prof.waitForFunction(()=>document.querySelector('.makeup-panel .result-box').textContent==='تم نشر التدارك من الملف بنجاح');
   assert.equal(Object.keys(stores[configPath.replace('.json','/makeup.json')].debts).length,2);
   assert.equal(await prof.locator('#makeup-file').inputValue(),'');
-  // The same file is idempotent and cannot erase the previous debts.
+  // Reimporting the same file preserves the same pending list.
   await prof.locator('#makeup-file').setInputFiles({name:'table.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from(XLSX.write(book,{type:'buffer',bookType:'xlsx'}))});
   await prof.getByRole('button',{name:'نشر التدارك',exact:true}).click();
   await prof.waitForFunction(()=>document.querySelector('.makeup-panel .result-box').textContent==='تم نشر التدارك من الملف بنجاح');
@@ -82,7 +82,9 @@ const production=process.env.TEST_PRODUCTION==='1';
   assert.equal(JSON.stringify(stores[configPath.replace('.json','/makeup.json')]),before);
   assert.notEqual(await prof.locator('#makeup-file').inputValue(),'');
   assert.equal(await prof.locator('.makeup-panel .review-green').count(),1);
-  // Only a successful new upload removes the completed row, even if the file repeats it.
+  // Only a successful upload removes completed rows and pending lessons absent from the file.
+  stores[makeupPath].debts.obsolete={id:"obsolete",student:"علي",lesson:99,reasons:["غياب"]};
+  before=JSON.stringify(stores[makeupPath]);
   await prof.locator('#makeup-file').setInputFiles({name:'next.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from(XLSX.write(book,{type:'buffer',bookType:'xlsx'}))});
   importConflict=true;
   await prof.getByRole('button',{name:'نشر التدارك',exact:true}).click();

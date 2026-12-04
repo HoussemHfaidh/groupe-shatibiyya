@@ -25,8 +25,7 @@ sur tous les cours et empêchait même son nom d'apparaître dans le formulaire.
 Les cours terminés restent visibles entre deux imports, y compris après un
 rechargement ou un changement de semaine. Au prochain import **réussi**, tous
 les cours déjà terminés quittent la liste et les compteurs affichés, y compris
-lorsqu'ils figurent encore dans le fichier. Les cours en attente sont conservés,
-les nouveaux sont ajoutés et les doublons ne sont pas créés.
+lorsqu'ils figurent encore dans le fichier. Depuis le 4 décembre 2026, le fichier remplace entièrement les cours en attente du groupe sélectionné : les cours absents du fichier sont retirés et les motifs proviennent du dernier fichier. Les validations terminées restent archivées sans être rouvertes.
 
 Le retrait de la liste est matérialisé par `archivedAt` sur les dettes terminées.
 Ces enregistrements internes préservent les présences déjà acquises dans le

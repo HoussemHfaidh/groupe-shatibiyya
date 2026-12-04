@@ -17,10 +17,19 @@ function add(store,rows,students,source,now=new Date().toISOString()){
  for(const d of Object.values(s.debts))if(d.completed&&!d.archivedAt)d.archivedAt=now;
  if(source)s.source={...source,uploadedAt:now};return s;
 }
+function replace(store,rows,students,source,now=new Date().toISOString()){
+ // Validate the entire incoming list before dropping any pending record.
+ const incoming=add({},rows,students,source,now),s=structuredClone(store||{});
+ s.debts=Object.fromEntries(Object.entries(s.debts||{}).filter(([,d])=>d.completed));
+ for(const d of Object.values(s.debts))if(!d.archivedAt)d.archivedAt=now;
+ for(const [id,d] of Object.entries(incoming.debts))if(!Object.values(s.debts).some(old=>old.student===d.student&&Number(old.lesson)===d.lesson))s.debts[id]=d;
+ if(source)s.source=incoming.source;
+ return s;
+}
 function confirm(store,actor,target,lesson,students,now=new Date().toISOString()){
  if(actor===target||!students.includes(target)||!canValidate(store,actor,lesson,students))throw Error('يمكنك تأكيد تدارك زميلك إذا لم يكن عليك تدارك في نفس الدرس');
  const s=structuredClone(store),d=entries(s).find(d=>d.student===target&&d.lesson===Number(lesson)&&!d.completed);
  if(!d)throw Error('تم تأكيد هذا الدرس أو لم يعد متاحا');d.completed={validator:actor,at:now};return s;
 }
-const api={entries,pending,canValidate,add,confirm};if(typeof module!=='undefined')module.exports=api;else root.MakeupModel=api;
+const api={entries,pending,canValidate,add,replace,confirm};if(typeof module!=='undefined')module.exports=api;else root.MakeupModel=api;
 })(globalThis);

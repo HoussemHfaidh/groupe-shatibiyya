@@ -63,3 +63,14 @@ test('Legacy completions without timestamps are archived on upload and preserve 
  assert.equal(M.entries(s).length,1);
  assert.equal(P.value({lesson:115,cells:{A:'غائب'}},'A',s),'تدارك');
 });
+test('Latest file replaces pending lessons and reasons, preserving completion history and input',()=>{
+ let old=M.add({},[{student:'A',lessons:'37,41',reason:'old'},{student:'B',lessons:'38'}],names);
+ old=M.confirm(old,'C','B',38,names,completedAt);const before=structuredClone(old);
+ const s=M.replace(old,[{student:'A',lessons:'41',reason:'غياب'},{student:'B',lessons:'38'}],names,{name:'latest.xlsx'},nextImport);
+ assert.deepEqual(M.pending(s).map(d=>[d.student,d.lesson,d.reasons]),[['A',41,['غياب']]]);
+ assert.deepEqual(s.debts.B__38.completed,before.debts.B__38.completed);
+ assert.equal(s.debts.B__38.archivedAt,nextImport);
+ assert.equal(s.source.name,'latest.xlsx');assert.deepEqual(old,before);
+ assert.deepEqual(M.replace(s,[{student:'A',lessons:'41',reason:'غياب'}],names,{name:'latest.xlsx'},nextImport),s);
+ assert.throws(()=>M.replace(old,[{student:'A',lessons:'41'},{student:'X',lessons:'40'}],names));assert.deepEqual(old,before);
+});
