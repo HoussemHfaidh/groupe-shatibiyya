@@ -46,3 +46,14 @@
 /* Compact professor homework table without stretching sparse columns. */
 .jam-tracking-table { --percent-col-width: 0px; }
 .tracking-table caption { font-weight: 700; padding: .4rem; }
+
+.tracking-table th.editable-week-heading { padding: 0; }
+.tracking-table button.week-date-heading {
+  appearance: none; display: block; width: 100%; min-height: 56px;
+  margin: 0; padding: 8px 6px; border: 0; border-radius: 0;
+  background: transparent; color: inherit; font: inherit; line-height: inherit;
+  text-align: center; white-space: pre-line; box-shadow: none; cursor: pointer;
+}
+.tracking-table button.week-date-heading:hover { background: rgba(47,103,216,.06); }
+.tracking-table button.week-date-heading:focus-visible { outline: 2px solid #2f67d8; outline-offset: -3px; }
+.tracking-table button.week-date-heading:disabled { cursor: default; opacity: 1; }

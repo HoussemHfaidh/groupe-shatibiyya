@@ -718,13 +718,14 @@ function renderTable() {
     }
     cell.dataset.weekId = week.id;
     const editDateButton=document.createElement('button');
-    editDateButton.type='button';editDateButton.className='secondary';
-    editDateButton.textContent='تعديل التاريخ';
+    editDateButton.type='button';editDateButton.className='week-date-heading';
+    editDateButton.textContent=`${weekLabel(week)}\n${formatDate(week.date)}`;
+    editDateButton.title='اضغط لتعديل التاريخ';
     editDateButton.setAttribute('aria-label',`تعديل تاريخ ${weekLabel(week)} · ${formatDate(week.date)}`);
-    editDateButton.style.display='block';editDateButton.style.margin='6px auto 0';
     editDateButton.disabled=!jamConfigReady||rosterBusy;
     editDateButton.onclick=()=>editWeekDate(week.id);
-    cell.append(editDateButton);
+    cell.classList.add('editable-week-heading');
+    cell.replaceChildren(editDateButton);
     header.append(cell);
   });
   table.append(header);
