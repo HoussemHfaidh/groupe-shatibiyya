@@ -717,6 +717,14 @@ function renderTable() {
       cell.classList.add("selected-week");
     }
     cell.dataset.weekId = week.id;
+    const editDateButton=document.createElement('button');
+    editDateButton.type='button';editDateButton.className='secondary';
+    editDateButton.textContent='تعديل التاريخ';
+    editDateButton.setAttribute('aria-label',`تعديل تاريخ ${weekLabel(week)} · ${formatDate(week.date)}`);
+    editDateButton.style.display='block';editDateButton.style.margin='6px auto 0';
+    editDateButton.disabled=!jamConfigReady||rosterBusy;
+    editDateButton.onclick=()=>editWeekDate(week.id);
+    cell.append(editDateButton);
     header.append(cell);
   });
   table.append(header);
@@ -1236,6 +1244,55 @@ async function addStudent(event) {
 }
 function removeStudent(studentName) {
   if(window.confirm(`هل تريد حذف ${studentName} من القوائم النشطة في جميع أقسام هذه المجموعة؟ يبقى السجل السابق محفوظا.`))editRoster("remove",studentName);
+}
+
+function editWeekDate(weekId) {
+  if(!jamConfigReady||rosterBusy)return;
+  const week=findWeek(weekId),storage=currentStorageKey();if(!week)return;
+  const dialog=document.createElement('dialog');dialog.className='review-dialog';
+  const form=document.createElement('form'),heading=document.createElement('h3'),label=document.createElement('label'),input=document.createElement('input'),hint=document.createElement('p'),error=document.createElement('p'),save=document.createElement('button'),cancel=document.createElement('button');
+  heading.textContent=`تعديل تاريخ ${weekLabel(week)}`;
+  label.className='field';label.textContent='التاريخ الصحيح';
+  input.type='date';input.required=true;input.value=week.date;input.name='correctedWeekDate';label.append(input);
+  hint.textContent='سيتم تحديث تاريخ الأسبوع وإعادة حساب ألوان التأكيدات حسب التاريخ الصحيح، مع الاحتفاظ بالتأكيدات والطلاب.';
+  error.setAttribute('role','alert');
+  save.type='submit';save.className='primary';save.textContent='حفظ التاريخ وإعادة حساب الألوان';
+  cancel.type='button';cancel.className='secondary';cancel.textContent='إلغاء';cancel.onclick=()=>dialog.close();
+  form.append(heading,label,hint,error,save,cancel);dialog.append(form);document.body.append(dialog);
+  dialog.onclose=()=>dialog.remove();let saving=false;
+  dialog.oncancel=e=>{if(saving)e.preventDefault();};
+  form.onsubmit=async e=>{
+    e.preventDefault();if(saving||!form.reportValidity())return;
+    if(storage!==currentStorageKey()){dialog.close();return;}
+    saving=true;save.disabled=cancel.disabled=input.disabled=true;rosterBusy=true;elements.groupSelect.disabled=true;
+    try {
+      if(syncTimers.has(storage)){clearTimeout(syncTimers.get(storage));syncTimers.delete(storage);if(!await syncConfigNow())throw Error('احفظ التغييرات السابقة أولا.');}
+      await(syncChains.get(storage)||Promise.resolve());
+      const url=getFirebaseUrl()?firebasePath(groupPath('config')):'';
+      let config,etag,submissions;
+      if(url){
+        const response=await fetch(url,{cache:'no-store',headers:{'X-Firebase-ETag':'true'}});
+        if(!response.ok)throw Error('تعذر تحميل بيانات الأسبوع.');
+        config=await response.json();etag=response.headers.get('etag');
+        if(!etag)throw Error('تعذر تأمين الحفظ.');
+        const all=await firebaseRequest(groupPath('submissions'));
+        submissions=Object.values(all||{});
+      }else{config=await localRequest('/api/config');submissions=(await localRequest(`/api/submissions?weekId=${encodeURIComponent(weekId)}`)).submissions;}
+      if((config.weeks||[]).find(w=>w.id===weekId)?.date!==week.date)throw Error('تغير تاريخ الأسبوع عند مستخدم آخر. حدّث الصفحة وأعد المحاولة.');
+      submissions=RosterModel.project(submissions,config.studentAliases||[]);
+      const next=RecitationMaintenance.editDate(config,weekId,input.value,submissions);
+      if(url){
+        const response=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json','if-match':etag},body:JSON.stringify(next)});
+        if(response.status===412)throw Error('تغيرت البيانات عند مستخدم آخر. أعد المحاولة.');
+        if(!response.ok)throw Error('تعذر حفظ التاريخ. لم يتم تطبيق التغيير.');
+      }else await localRequest('/api/config',{method:'PUT',body:JSON.stringify(next)});
+      state.weeks=next.weeks;state.statuses=next.statuses||{};
+      localStorage.setItem(storage,JSON.stringify(state));dialog.close();
+      render(weekId);updateBackendUi('تم تصحيح التاريخ وإعادة حساب ألوان التأكيدات.');
+    }catch(e){error.textContent=e.message;}
+    finally{saving=false;rosterBusy=false;elements.groupSelect.disabled=false;save.disabled=cancel.disabled=input.disabled=false;renderTable();renderStudentList();}
+  };
+  dialog.showModal();
 }
 
 function addWeek(event) {
