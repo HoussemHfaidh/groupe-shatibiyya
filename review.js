@@ -3,7 +3,7 @@ window.Review=(()=>{
  let ctx,key='',data={},epoch=0,busy=false,panel,navButton,heading,list,form,partner,part,result,dialog,duration,errors,studentView=false,selectedDetail="";
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
  const field=(label,input)=>{const n=el('label','','field');n.append(el('span',label),input);return n;};
- function mount(next){ctx=next;if(!panel)build();const nextKey=JSON.stringify([ctx.storageId,ctx.students,ctx.studentAliases]);if(key!==nextKey){key=nextKey;data={};epoch++;draw();}refresh();}
+ function mount(next){ctx=next;if(!panel)build();const nextKey=JSON.stringify([ctx.storageId,ctx.students,ctx.studentAliases]);if(key!==nextKey){key=nextKey;data={};epoch++;list.replaceChildren();draw();}refresh();}
  function build(){
   panel=el('section','','panel review-panel');panel.hidden=true;
   panel.append(el('h2','المراجعة'),el('p','كل طالب يسمع قسما لزميله، والزميل يؤكد ما سمعه. لا يشترط اعتماد الأستاذ.','subtitle'));
@@ -105,11 +105,22 @@ window.Review=(()=>{
    }body.append(row);
   });table.append(body);
   const foot=el('tfoot'),total=el('tr'),label=el('th','المجموعة');total.append(el('td',''),label,el('td',percent(allDone,allTotal)),el('td',percent(allTotal-allDone,allTotal)));for(const w of weeks)total.append(el('td',''));Array.from(total.children).forEach((cell,i)=>cell.className=`${columns[i]}${i<3?' sticky-col':''}`);foot.append(total);table.append(foot);
+  // Keep the RTL viewport mounted during refresh, including momentum scrolling.
+  const viewport=list.querySelector('.review-table-scroll');
+  if(viewport){
+   viewport.replaceChildren(table);
+   return;
+  }
   const legend=el('p','X برتقالي: القسم الأول · X أخضر: القسم الثاني مكتمل · X أصفر: غير مكتمل · أحمر: غياب عند الإغلاق','review-legend');
   const scroll=el('div','','table-scroll review-table-scroll');scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','متابعة المراجعة الأسبوعية');scroll.append(table);
   list.append(scroll,legend,el('p','تحتسب المشاركة غير المكتملة ضمن المشاركات. لا يدخل الانتظار في نسبة الغياب قبل إغلاق الأسبوع.','subtitle'));
  }
- function draw(){if(!ctx||!panel)return;const w=current()||ReviewModel.ensure({},ctx.students,ctx.day)[ReviewModel.week(ctx.day).id];heading.textContent=`مراجعة الأسبوع · ${w.startDate}`;list.replaceChildren();
+ function draw(){if(!ctx||!panel)return;const w=current()||ReviewModel.ensure({},ctx.students,ctx.day)[ReviewModel.week(ctx.day).id];heading.textContent=`مراجعة الأسبوع · ${w.startDate}`;
+  if(ctx.role==='professor'&&!studentView&&list.querySelector('.review-table-scroll')){
+   professorTable(w);
+   return;
+  }
+  list.replaceChildren();
   function tableFor(week){
    const table=el('table','','review-table'),head=el('tr');['الطالب','التوفر','النتيجة'].forEach(t=>head.append(el('th',t)));table.append(head);
    for(const name of week.students){const record=ReviewModel.recordFor(week,name),ended=!ReviewModel.active(week);const row=el('tr');row.append(el('th',name),el('td',record?'تمت المشاركة':ended?'انتهى الأسبوع':'متاح',record||ended?'review-red':'review-green'));
